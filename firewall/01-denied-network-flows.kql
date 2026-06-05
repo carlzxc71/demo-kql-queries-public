@@ -1,0 +1,15 @@
+// Title:   Azure Firewall — top denied network-rule flows   [DOCUMENT-ONLY]
+// Answers: Which source/destination/port flows your firewall is dropping at the network layer.
+// Source:  Logs — AZFWNetworkRule (resource-specific table)
+// Prereq:  An Azure Firewall sending resource-specific diagnostics to this workspace
+//          (logAnalyticsDestinationType = Dedicated). The Terraform for this lives in
+//          terraform/firewall.tf but is COMMENTED OUT — opt in to deploy it (Basic SKU).
+//          Logs only populate once traffic actually hits the firewall's deny rules.
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+AZFWNetworkRule
+| where TimeGenerated > ago(24h)
+| where Action == "Deny"
+| summarize Hits = count() by SourceIp, DestinationIp, DestinationPort, Protocol
+| sort by Hits desc
+| take 50

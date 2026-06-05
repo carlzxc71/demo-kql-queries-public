@@ -1,0 +1,18 @@
+// Title:   Resources missing required governance tags
+// Answers: Which resources are missing one or more of your mandated tags.
+// Source:  Azure Resource Graph — resources
+// Prereq:  None. Edit the `missing*` lines below to match your tagging policy.
+//          Demo resources are tagged with project/owner but not environment/costCenter,
+//          so this returns rows.
+// Run in:  Azure Resource Graph Explorer   (or: az graph query -q "<this query>")
+
+resources
+| extend missingEnvironment = isempty(tostring(tags.environment))
+| extend missingCostCenter  = isempty(tostring(tags.costCenter))
+| where missingEnvironment or missingCostCenter
+| extend missingTags = strcat(
+    iff(missingEnvironment, "environment ", ""),
+    iff(missingCostCenter,  "costCenter",   "")
+  )
+| project name, type, resourceGroup, location, missingTags
+| sort by type asc

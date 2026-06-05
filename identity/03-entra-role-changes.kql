@@ -1,0 +1,24 @@
+// Title:   Entra directory role grants and removals (target principal + role + actor)
+// Answers: Who got added to (or removed from) which Entra ID directory role (Global Admin,
+//          Privileged Role Admin, etc.), by whom, when. Privilege-escalation audit trail —
+//          the historical event stream that complements governance/04-role-assignments.kql
+//          (which is an Azure RBAC snapshot, not Entra-role history).
+// Source:  Logs — AuditLogs                                              [DOCUMENT-ONLY]
+// Prereq:  Entra ID > Diagnostic settings > send "AuditLogs" to this workspace (one-time,
+//          tenant-scoped manual step in the portal — shared by every query in identity/).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+AuditLogs
+| where TimeGenerated > ago(30d)
+| where Category == "RoleManagement"
+| where OperationName in ("Add member to role", "Remove member from role")
+| extend Actor  = coalesce(tostring(InitiatedBy.user.userPrincipalName),
+                           tostring(InitiatedBy.app.displayName)),
+         Target = tostring(TargetResources[0].userPrincipalName)
+| mv-apply ModProp = TargetResources[0].modifiedProperties on (
+    where tostring(ModProp.displayName) == "Role.DisplayName"
+    | project RoleName = trim('"', tostring(ModProp.newValue))
+  )
+| extend Action = iff(OperationName startswith "Remove", "Removed", "Granted")
+| project TimeGenerated, Action, Actor, Target, RoleName, Result = tostring(Result)
+| sort by TimeGenerated desc

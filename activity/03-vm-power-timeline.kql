@@ -1,0 +1,10 @@
+// Title:   VM start / restart / deallocate timeline
+// Answers: Who started, restarted, powered off, or deallocated which VM, and when.
+// Source:  Logs — AzureActivity
+// Prereq:  Subscription Activity-log diagnostic setting -> workspace (terraform/activity.tf).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+AzureActivity
+| where TimeGenerated > ago(30d)
+| where OperationNameValue has "Microsoft.Compute/virtualMachines"
+| where OperationNameValue has_any ("start", "restart", "deallocate", "powerOff")

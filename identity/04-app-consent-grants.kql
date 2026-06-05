@@ -1,0 +1,26 @@
+// Title:   OAuth app consent grants (delegated + application permissions)
+// Answers: Which applications were granted Graph permissions, by whom, with which scopes.
+//          The #1 detection query for illicit-consent phishing and supply-chain compromise —
+//          attackers register an app, trick a user (or admin) into consenting, then read mail
+//          / access files via Graph without ever touching a password.
+// Source:  Logs — AuditLogs                                              [DOCUMENT-ONLY]
+// Prereq:  Entra ID > Diagnostic settings > send "AuditLogs" to this workspace (one-time,
+//          tenant-scoped manual step in the portal — shared by every query in identity/).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+AuditLogs
+| where TimeGenerated > ago(30d)
+| where OperationName in ("Consent to application",
+                          "Add delegated permission grant",
+                          "Add app role assignment to service principal")
+| extend Actor   = coalesce(tostring(InitiatedBy.user.userPrincipalName),
+                            tostring(InitiatedBy.app.displayName)),
+         AppName = tostring(TargetResources[0].displayName)
+| mv-apply ModProp = TargetResources[0].modifiedProperties on (
+    where tostring(ModProp.displayName) in ("ConsentAction.Permissions",
+                                            "DelegatedPermissionGrant.Scope",
+                                            "AppRole.Value")
+    | project Permissions = trim('"', tostring(ModProp.newValue))
+  )
+| project TimeGenerated, Actor, AppName, OperationName, Permissions, Result = tostring(Result)
+| sort by TimeGenerated desc

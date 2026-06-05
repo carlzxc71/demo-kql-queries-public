@@ -1,0 +1,33 @@
+// Title:   Role assignments — who has what role, where
+// Answers: Every current RBAC role assignment in scope, with the target principal that holds
+//          the role, the role-definition GUID, the assignment scope, and who created it.
+// Source:  Azure Resource Graph — authorizationresources
+// Prereq:  None. Resource Graph reads live control-plane state — no diagnostic settings, no
+//          ingestion latency, no provisioned resources.
+//          Note: AzureActivity (v2 schema) drops the request body on role-assignment writes,
+//          so the *target* principal isn't recoverable from the activity log. This ARG query
+//          replaces what would otherwise be an activity/ entry.
+//          Resolve RoleDefinitionGuid to a name with: az role definition list --query
+//          "[?name=='<guid>'].roleName" -o tsv
+// Run in:  Azure Resource Graph Explorer (or: az graph query -q "<query>")
+
+authorizationresources
+| where type =~ "microsoft.authorization/roleassignments"
+| extend PrincipalId        = tostring(properties.principalId),
+         PrincipalType      = tostring(properties.principalType),
+         RoleDefinitionId   = tostring(properties.roleDefinitionId),
+         AssignmentScope    = tostring(properties.scope),
+         CreatedOn          = todatetime(properties.createdOn),
+         CreatedBy          = tostring(properties.createdBy),
+         UpdatedOn          = todatetime(properties.updatedOn),
+         UpdatedBy          = tostring(properties.updatedBy)
+| extend RoleDefinitionGuid = tostring(split(RoleDefinitionId, "/")[-1])
+| project CreatedOn,
+          PrincipalId,
+          PrincipalType,
+          RoleDefinitionGuid,
+          AssignmentScope,
+          CreatedBy,
+          UpdatedOn,
+          UpdatedBy
+| sort by CreatedOn desc

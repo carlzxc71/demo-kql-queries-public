@@ -1,0 +1,15 @@
+// Title:   Failed sign-ins by user and source IP   [DOCUMENT-ONLY]
+// Answers: Accounts and IPs generating the most failed Entra ID sign-ins (spray / brute-force signal).
+// Source:  Logs — SigninLogs
+// Prereq:  Entra ID > Diagnostic settings > send "SignInLogs" to this workspace (one-time,
+//          tenant-scoped manual step in the portal — shared by every query in identity/).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+SigninLogs
+| where TimeGenerated > ago(7d)
+| where ResultType != 0                 // 0 == success
+| summarize Attempts = count(),
+            Apps = make_set(AppDisplayName, 10),
+            LastSeen = max(TimeGenerated)
+    by UserPrincipalName, IPAddress, ResultType, ResultDescription
+| sort by Attempts desc

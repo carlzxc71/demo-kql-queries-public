@@ -1,0 +1,18 @@
+// Title:   Who changed what — write & admin operations by caller
+// Answers: Which identities performed control-plane write/action operations, busiest first.
+// Source:  Logs — AzureActivity
+// Prereq:  Subscription Activity-log diagnostic setting -> workspace (terraform/activity.tf).
+//          `terraform apply` itself generates Administrative activity, so this returns rows
+//          within minutes of the first deployment.
+// Run in:  Log Analytics > Logs (scope: the workspace)
+//
+// NOTE: `=~` and `in~` (case-insensitive variants) are deliberate — the AzureActivity
+//       table reference notes that values in these fields can vary in case across
+//       otherwise-equivalent rows, so case-sensitive `==` / `in` can silently drop
+//       matching events.
+
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where CategoryValue =~ "Administrative"
+| where OperationNameValue endswith "/write" or OperationNameValue endswith "/action"
+| where ActivityStatusValue in~ ("Success", "Accepted", "Started")

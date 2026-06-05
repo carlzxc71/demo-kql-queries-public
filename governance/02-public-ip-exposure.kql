@@ -1,0 +1,16 @@
+// Title:   Public IPs — inventory and what each is attached to
+// Answers: Every public IP address in the subscription and what it is attached to (or UNATTACHED).
+// Source:  Azure Resource Graph — resources
+// Prereq:  None. terraform/governance.tf provisions one sample public IP so this returns a row.
+// Run in:  Azure Resource Graph Explorer   (or: az graph query -q "<this query>")
+
+resources
+| where type == "microsoft.network/publicipaddresses"
+| extend assoc = tostring(properties.ipConfiguration.id)
+| extend attachedTo = iff(isempty(assoc), "UNATTACHED", tostring(split(assoc, "/")[8]))
+| project name, resourceGroup,
+          ipAddress = tostring(properties.ipAddress),
+          sku = tostring(sku.name),
+          allocation = tostring(properties.publicIPAllocationMethod),
+          attachedTo
+| sort by attachedTo asc

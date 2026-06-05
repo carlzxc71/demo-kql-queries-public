@@ -1,0 +1,17 @@
+// Title:   Failed deployments
+// Answers: ARM/template deployments that failed, with caller and the substatus reason.
+// Source:  Logs — AzureActivity
+// Prereq:  Subscription Activity-log diagnostic setting -> workspace (terraform/activity.tf).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+//
+// Drop the `endswith "/deployments/write"` line to widen this to *every* failed
+// control-plane operation, not just deployments.
+//
+// NOTE: `=~` (case-insensitive equals) is deliberate — the AzureActivity table reference
+//       notes that values in these fields can vary in case across otherwise-equivalent
+//       rows, so `==` can silently drop matching events.
+
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue contains "deployments"
+| where ActivityStatusValue =~ "Failure"

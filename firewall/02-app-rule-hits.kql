@@ -1,0 +1,12 @@
+// Title:   Azure Firewall — application-rule hits & blocked FQDNs   [DOCUMENT-ONLY]
+// Answers: Which FQDNs/URLs clients are reaching (Allow) or being blocked from (Deny).
+// Source:  Logs — AZFWApplicationRule (resource-specific table)
+// Prereq:  An Azure Firewall sending resource-specific diagnostics to this workspace.
+//          Terraform in terraform/firewall.tf is COMMENTED OUT — opt in to deploy (Basic SKU).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+AZFWApplicationRule
+| where TimeGenerated > ago(24h)
+| summarize Hits = count() by Action, Fqdn, SourceIp
+| sort by Hits desc
+| take 50

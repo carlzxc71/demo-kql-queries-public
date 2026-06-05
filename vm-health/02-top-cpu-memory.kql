@@ -1,0 +1,16 @@
+// Title:   Top VMs by CPU and memory (last hour, 5-minute bins)
+// Answers: Which machines are running hot on CPU or memory right now.
+// Source:  Logs — Perf
+// Prereq:  A VM with Azure Monitor Agent + a DCR collecting performance counters
+//          (terraform/vm.tf provisions the Linux counters used below).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+//
+// Counter names are Linux/AMA. On Windows, memory is "% Committed Bytes In Use"
+// under ObjectName "Memory".
+
+Perf
+| where TimeGenerated > ago(1h)
+| where (ObjectName == "Processor" and CounterName == "% Processor Time")
+     or (ObjectName == "Memory" and CounterName == "% Used Memory")
+| summarize AvgValue = round(avg(CounterValue), 1) by Computer, CounterName, bin(TimeGenerated, 5m)
+| sort by TimeGenerated desc, AvgValue desc

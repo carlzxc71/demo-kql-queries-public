@@ -1,0 +1,22 @@
+// Title:   NSGs allowing inbound SSH/RDP (22/3389) from the internet
+// Answers: Which network security groups have a permissive management-port rule open to 0.0.0.0/0.
+// Source:  Azure Resource Graph — resources
+// Prereq:  None. ARG reads the control plane directly; no diagnostics or ingestion lag.
+//          terraform/governance.tf provisions one deliberately-insecure NSG so this returns a row.
+// Run in:  Azure Resource Graph Explorer   (or: az graph query -q "<this query>")
+
+resources
+| where type == "microsoft.network/networksecuritygroups"
+| mv-expand rule = properties.securityRules
+| extend r = rule.properties
+| where tostring(r.direction) == "Inbound" and tostring(r.access) == "Allow"
+| extend source = tostring(r.sourceAddressPrefix)
+| where source in ("*", "0.0.0.0/0", "0.0.0.0", "Internet", "::/0")
+| extend ports = iff(isnotempty(r.destinationPortRange),
+                     pack_array(tostring(r.destinationPortRange)),
+                     todynamic(r.destinationPortRanges))
+| mv-expand port = ports to typeof(string)
+| where port in ("22", "3389", "*")
+| project nsgName = name, resourceGroup, ruleName = tostring(rule.name),
+          source, port, priority = toint(r.priority)
+| sort by priority asc

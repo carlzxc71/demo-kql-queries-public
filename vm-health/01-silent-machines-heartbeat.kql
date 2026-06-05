@@ -1,0 +1,14 @@
+// Title:   Silent machines — no heartbeat in the last hour
+// Answers: VMs that have stopped reporting (agent down, VM stopped, or network broken).
+// Source:  Logs — Heartbeat
+// Prereq:  A VM with Azure Monitor Agent associated to a DCR -> workspace (terraform/vm.tf).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+//
+// In a HEALTHY environment this returns nothing — that is the point. To see it populate,
+// deallocate the demo VM (or widen `ago(1h)`), wait past the threshold, then re-run.
+
+Heartbeat
+| summarize LastHeartbeat = max(TimeGenerated) by Computer, ResourceId
+| where LastHeartbeat < ago(1h)
+| extend SilentFor = now() - LastHeartbeat
+| sort by LastHeartbeat asc

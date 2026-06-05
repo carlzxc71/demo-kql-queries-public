@@ -1,0 +1,12 @@
+// Title:   Azure Firewall — threat-intelligence hits   [DOCUMENT-ONLY]
+// Answers: Traffic to/from IPs or domains flagged by Microsoft threat intelligence.
+// Source:  Logs — AZFWThreatIntel (resource-specific table)
+// Prereq:  An Azure Firewall with threat-intel in Alert or Deny mode, sending resource-specific
+//          diagnostics to this workspace. Terraform in terraform/firewall.tf is COMMENTED OUT
+//          — opt in to deploy (Basic SKU; threat-intel is enabled in the firewall policy).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+AZFWThreatIntel
+| where TimeGenerated > ago(24h)
+| summarize Hits = count() by Action, SourceIp, DestinationIp, ThreatDescription
+| sort by Hits desc

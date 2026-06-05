@@ -1,0 +1,24 @@
+// Title:   Billable ingestion by source resource (last 30 days)
+// Answers: Which Azure resources are sending the most billable data into the workspace.
+// Source:  Logs — every table, via `union *` and the _BilledSize / _ResourceId
+//          standard columns.
+// Prereq:  A workspace with ~24h+ of ingested data.
+// Run in:  Log Analytics > Logs (scope: the workspace)
+//
+// NOTE: `union *` fans out across every table — fine for a demo workspace, but on a
+//       large/busy workspace scope it to the tables you care about, e.g.
+//       `union AzureActivity, Perf, Heartbeat`.
+//
+// NOTE: No `withsource` clause. Some built-in tables already carry columns like
+//       `TableName` and `SourceTable`, which collide with `union withsource = X`
+//       and error with "Union column named X already exists". The rollup below
+//       groups on `_ResourceId` only, so the source-table column was never used.
+
+union *
+| where TimeGenerated > ago(30d)
+| where _IsBillable == true
+| extend ResourceId = tolower(_ResourceId)
+| summarize BillableGB = round(sum(_BilledSize) / (1024 * 1024 * 1024), 3) by ResourceId
+| where isnotempty(ResourceId)
+| sort by BillableGB desc
+| take 20

@@ -1,0 +1,33 @@
+// Title:   Risky and Conditional-Access-blocked sign-ins   [DOCUMENT-ONLY]
+// Answers: Successful sign-ins flagged as risky (Identity Protection) or sign-ins blocked by
+//          a Conditional Access policy — the "this got through but shouldn't have" / "this was
+//          blocked, investigate the user" backlog.
+// Source:  Logs — SigninLogs
+// Prereq:  Entra ID > Diagnostic settings > send "SignInLogs" to this workspace (one-time,
+//          tenant-scoped manual step in the portal — shared by every query in identity/).
+//          Risk columns only populate on Entra ID P2 (Identity Protection). On P1 or free,
+//          Entra returns the sentinel value "hidden" in RiskLevelDuringSignIn / RiskDetail /
+//          RiskLevelAggregated — we exclude it below, otherwise every sign-in would match.
+//          (RiskState itself doesn't return "hidden" per the docs; possible values are
+//          none, confirmedSafe, remediated, dismissed, atRisk, confirmedCompromised. The
+//          "hidden" filter on it is a harmless no-op kept for symmetry.) Without P2 this
+//          query effectively reduces to "sign-ins blocked / failed by Conditional Access".
+// Run in:  Log Analytics > Logs (scope: the workspace)
+
+SigninLogs
+| where TimeGenerated > ago(7d)
+| where RiskState                !in ("none", "hidden", "")
+     or RiskLevelDuringSignIn    !in ("none", "hidden", "")
+     or ConditionalAccessStatus  == "failure"
+| project TimeGenerated,
+          UserPrincipalName,
+          IPAddress,
+          City    = tostring(LocationDetails.city),
+          Country = tostring(LocationDetails.countryOrRegion),
+          AppDisplayName,
+          RiskState,
+          RiskLevelDuringSignIn,
+          ConditionalAccessStatus,
+          ResultType,
+          ResultDescription
+| sort by TimeGenerated desc

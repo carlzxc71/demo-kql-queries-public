@@ -1,0 +1,14 @@
+// Title:   Top billable tables by ingestion volume (last 30 days)
+// Answers: Which Log Analytics tables are driving your bill, ranked by billable GB.
+// Source:  Logs — Usage (Log Analytics workspace)
+// Prereq:  A workspace with ~24h+ of ingested data. The Usage table lags on brand-new
+//          workspaces, so expect it to be empty for the first day.
+// Run in:  Log Analytics > Logs (scope: the workspace)
+//
+// Quantity is reported in MB; divide by 1024 for GB.
+
+Usage
+| where TimeGenerated > ago(30d)
+| where IsBillable == true
+| summarize BillableGB = round(sum(Quantity) / 1024, 3) by DataType
+| sort by BillableGB desc

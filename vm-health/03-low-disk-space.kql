@@ -1,0 +1,16 @@
+// Title:   Low disk space — logical disks by free megabytes
+// Answers: Which mount points / drives are closest to filling up.
+// Source:  Logs — Perf
+// Prereq:  A VM with Azure Monitor Agent + a DCR collecting the "Free Megabytes" counter
+//          (terraform/vm.tf).
+// Run in:  Log Analytics > Logs (scope: the workspace)
+//
+// Lists every disk so the demo always returns rows. Uncomment the threshold line to
+// turn it into an alert-style query that only surfaces disks running low.
+
+Perf
+| where TimeGenerated > ago(1h)
+| where ObjectName == "Logical Disk" and CounterName == "Free Megabytes"
+| summarize FreeMB = round(min(CounterValue), 0) by Computer, Disk = InstanceName
+// | where FreeMB < 10240   // uncomment: only disks under ~10 GB free
+| sort by FreeMB asc

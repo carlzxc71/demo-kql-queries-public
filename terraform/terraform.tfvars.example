@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and fill in. (terraform.tfvars is gitignored.)
+
+subscription_id      = "00000000-0000-0000-0000-000000000000"
+location             = "swedencentral"
+admin_ssh_public_key = "ssh-ed25519 AAAA...your-public-key... you@example.com"
+
+# Optional overrides:
+# prefix              = "kqldemo"
+# resource_group_name = "rg-kqldemo"
+# vm_size             = "Standard_B2s"
